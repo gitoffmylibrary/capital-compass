@@ -1,0 +1,550 @@
+<div class="wrap intake">
+  <!-- ------------------------------------------------------------- rail -->
+  <aside class="rail">
+    <p class="eyebrow">Step {{ stepIndex() + 1 }} of {{ steps.length }}</p>
+    <ol class="rail-steps">
+      @for (s of steps; track s.key; let i = $index) {
+        <li>
+          <button
+            type="button"
+            class="rail-step"
+            [class.on]="i === stepIndex()"
+            [class.done]="i < stepIndex()"
+            [disabled]="i > stepIndex()"
+            (click)="goTo(i)"
+          >
+            <span class="rail-dot" aria-hidden="true">
+              @if (i < stepIndex()) {
+                <svg viewBox="0 0 12 12" width="10" height="10">
+                  <path d="M2 6.2l2.6 2.6L10 3.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              }
+            </span>
+            <span>
+              <span class="rail-label">{{ s.label }}</span>
+              <span class="rail-blurb">{{ s.blurb }}</span>
+            </span>
+          </button>
+        </li>
+      }
+    </ol>
+  </aside>
+
+  <!-- ---------------------------------------------------------- content -->
+  <div class="panel">
+    <!-- ============================================ 1. BUSINESS -->
+    @if (current().key === 'business') {
+      <section class="fade-in stack-24">
+        <header>
+          <h2>First, tell us about your business.</h2>
+          <p class="lede">
+            Which programs exist for you depends on where you are and who you are. We ask so we can stop showing you
+            things you can't get.
+          </p>
+        </header>
+
+        <div class="grid-2">
+          <label class="field">
+            <span class="field-label">Business name</span>
+            <input
+              type="text"
+              [(ngModel)]="profile.businessName"
+              (ngModelChange)="syncProfile()"
+              [placeholder]="suggested.businessName"
+              [appTabFill]="suggested.businessName"
+            />
+            @if (!profile.businessName) { <span class="tab-hint">Press <kbd>Tab</kbd> to use the example</span> }
+          </label>
+
+          <label class="field">
+            <span class="field-label">Your name</span>
+            <input
+              type="text"
+              [(ngModel)]="profile.ownerName"
+              (ngModelChange)="syncProfile()"
+              [placeholder]="suggested.ownerName"
+              [appTabFill]="suggested.ownerName"
+            />
+            @if (!profile.ownerName) { <span class="tab-hint">Press <kbd>Tab</kbd> to use the example</span> }
+          </label>
+
+          <label class="field">
+            <span class="field-label">Neighborhood</span>
+            <span class="field-help">Programs and lending circles are often block-specific.</span>
+            <select [(ngModel)]="profile.neighborhood" (ngModelChange)="syncProfile()">
+              <option value="" disabled>Choose one</option>
+              @for (n of neighborhoods; track n) {
+                <option [value]="n">{{ n }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="field">
+            <span class="field-label">What kind of business</span>
+            <select [(ngModel)]="profile.industry" (ngModelChange)="syncProfile()">
+              <option>Coffee shop / café</option>
+              <option>Restaurant</option>
+              <option>Prepared food / catering</option>
+              <option>Retail</option>
+              <option>Personal services</option>
+              <option>Trades / contracting</option>
+              <option>Trucking / logistics</option>
+              <option>Home care / health services</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span class="field-label">Years in business</span>
+            <input type="number" min="0" max="60" [(ngModel)]="profile.yearsInBusiness" (ngModelChange)="syncProfile()" />
+          </label>
+
+          <label class="field">
+            <span class="field-label">People on payroll</span>
+            <input type="number" min="0" max="500" [(ngModel)]="profile.employees" (ngModelChange)="syncProfile()" />
+          </label>
+        </div>
+
+        <div>
+          <span class="field-label">How the business is registered</span>
+          <div class="segmented" style="margin-top: 6px">
+            @for (e of [{ v: 'sole', l: 'Sole proprietor' }, { v: 'llc', l: 'LLC' }, { v: 'scorp', l: 'S-corp / C-corp' }, { v: 'nonprofit', l: 'Nonprofit' }]; track e.v) {
+              <button type="button" [class.on]="profile.entityType === e.v" (click)="profile.entityType = $any(e.v); syncProfile()">
+                {{ e.l }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div>
+          <span class="field-label">Does any of this describe the ownership?</span>
+          <span class="field-help">
+            Optional, and you choose it — we never infer it. Some grant and loan programs exist specifically for these
+            groups, and skipping this only hides options from you.
+          </span>
+          <div class="row-wrap">
+            @for (t of traitOptions; track t) {
+              <button
+                type="button"
+                class="trait"
+                [class.on]="profile.traits.includes(t)"
+                (click)="toggleTrait(t)"
+              >
+                {{ t }}
+              </button>
+            }
+          </div>
+        </div>
+      </section>
+    }
+
+    <!-- ============================================ 2. POSITION -->
+    @if (current().key === 'position') {
+      <section class="fade-in stack-24">
+        <header>
+          <h2>Where does the business stand right now?</h2>
+          <p class="lede">
+            Rough monthly averages are fine. These four numbers decide more about your options than your credit score
+            does.
+          </p>
+        </header>
+
+        <div class="grid-2">
+          <label class="field">
+            <span class="field-label">Monthly revenue</span>
+            <span class="field-help">Everything that comes in, before any expenses.</span>
+            <span class="input-money">
+              <input type="number" min="0" step="500" [(ngModel)]="position.monthlyRevenue" (ngModelChange)="syncPosition()" />
+            </span>
+          </label>
+
+          <label class="field">
+            <span class="field-label">Monthly operating expenses</span>
+            <span class="field-help">Rent, payroll, supplies, utilities. Do not include loan payments here.</span>
+            <span class="input-money">
+              <input type="number" min="0" step="500" [(ngModel)]="position.monthlyExpenses" (ngModelChange)="syncPosition()" />
+            </span>
+          </label>
+
+          <label class="field">
+            <span class="field-label">Loan or lease payments you already make</span>
+            <span class="field-help">Every month, added together. Equipment leases count.</span>
+            <span class="input-money">
+              <input type="number" min="0" step="50" [(ngModel)]="position.existingDebtPayment" (ngModelChange)="syncPosition()" />
+            </span>
+          </label>
+
+          <label class="field">
+            <span class="field-label">Cash you could put in today</span>
+            <span class="field-help">Without putting the business at risk if a slow month hits.</span>
+            <span class="input-money">
+              <input type="number" min="0" step="500" [(ngModel)]="position.cashOnHand" (ngModelChange)="syncPosition()" />
+            </span>
+          </label>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <span class="field-label">Personal credit, roughly</span>
+            <span class="field-help">No credit is pulled. This only shapes the rate range we show you.</span>
+            <div class="segmented">
+              @for (c of [{ v: 'under600', l: 'Under 600' }, { v: '600-659', l: '600–659' }, { v: '660-719', l: '660–719' }, { v: '720plus', l: '720+' }, { v: 'unknown', l: 'Not sure' }]; track c.v) {
+                <button type="button" [class.on]="position.creditBand === c.v" (click)="position.creditBand = $any(c.v); syncPosition()">
+                  {{ c.l }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <label class="field">
+            <span class="field-label">Months of revenue you can document</span>
+            <span class="field-help">Bank deposits, POS reports, or books. This is what a lender can read.</span>
+            <input type="number" min="0" max="360" [(ngModel)]="position.monthsOfRecords" (ngModelChange)="syncPosition()" />
+          </label>
+        </div>
+
+        <div>
+          <span class="field-label">How your books are kept</span>
+          <div class="choices grid-2" style="margin-top: 8px">
+            @for (b of [
+              { v: 'none', t: 'Nothing formal', s: 'Receipts in a box, or it lives in your head' },
+              { v: 'spreadsheet', t: 'A spreadsheet', s: 'You track it yourself' },
+              { v: 'software', t: 'Accounting software', s: 'QuickBooks, Wave, or similar' },
+              { v: 'accountant', t: 'A bookkeeper or accountant', s: 'Someone else keeps it current' }
+            ]; track b.v) {
+              <button type="button" class="choice" [class.on]="position.booksStatus === b.v" (click)="position.booksStatus = $any(b.v); syncPosition()">
+                <span class="choice-mark"></span>
+                <span>
+                  <span class="choice-title">{{ b.t }}</span>
+                  <span class="choice-sub">{{ b.s }}</span>
+                </span>
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- live readout -->
+        <div class="readout">
+          <p class="eyebrow" style="margin-bottom: 14px">What that means, updating as you type</p>
+          <div class="readout-grid">
+            <div>
+              <span class="tiny muted"><app-term key="noi">Monthly profit before debt</app-term></span>
+              <span class="num-lg" [class.tone-bad]="liveNoi() < 0">{{ liveNoi() | money }}</span>
+              <span class="tiny muted">{{ liveMargin() | pct }} margin</span>
+            </div>
+            <div>
+              <span class="tiny muted"><app-term key="dscr">Coverage ratio</app-term> today</span>
+              <span class="num-lg" [class]="'tone-' + dscrTone()">{{ liveDscr() | ratio }}</span>
+              <span class="tiny muted">lenders look for 1.25× or better</span>
+            </div>
+            <div>
+              <span class="tiny muted"><app-term key="headroom">Room for a new payment</app-term></span>
+              <span class="num-lg tone-clay">{{ liveHeadroom() | money }}<span class="per">/mo</span></span>
+              <span class="tiny muted">without dropping below 1.25×</span>
+            </div>
+          </div>
+
+          <p class="small muted readout-note">
+            @if (liveHeadroom() > 0) {
+              At these numbers you can add about <strong>{{ liveHeadroom() | moneyRound }} a month</strong> in new
+              payments and still keep a cushion. Everything we show you next gets measured against that line.
+            } @else {
+              At these numbers there is no room for a new monthly payment yet. That is not a dead end — it changes
+              which kinds of money make sense, and we will show you which.
+            }
+          </p>
+        </div>
+      </section>
+    }
+
+    <!-- ============================================ 3. NEED -->
+    @if (current().key === 'need') {
+      <section class="fade-in stack-24">
+        <header>
+          <h2>What do you need the money for?</h2>
+          <p class="lede">Say it the way you'd say it to a friend. We'll turn it into a number in a moment.</p>
+        </header>
+
+        <div>
+          <span class="field-label">Category</span>
+          <div class="segmented" style="margin-top: 6px">
+            @for (c of ['Equipment', 'Working capital', 'Buildout', 'Vehicle', 'Inventory', 'Hiring']; track c) {
+              <button type="button" [class.on]="category === c" (click)="category = c">{{ c }}</button>
+            }
+          </div>
+        </div>
+
+        <label class="field">
+          <span class="field-label">What specifically?</span>
+          <input type="text" [(ngModel)]="item" [placeholder]="suggested.item" [appTabFill]="suggested.item" />
+          @if (!item) { <span class="tab-hint">Press <kbd>Tab</kbd> to use the example</span> }
+        </label>
+
+        <label class="field">
+          <span class="field-label">What's going on?</span>
+          <span class="field-help">
+            The more honest this is, the better the options. Include what's forcing the timing, if anything.
+          </span>
+          <textarea
+            [(ngModel)]="situation"
+            [placeholder]="suggested.situation"
+            [appTabFill]="suggested.situation"
+          ></textarea>
+          @if (!situation) { <span class="tab-hint">Press <kbd>Tab</kbd> to use this example instead of typing</span> }
+        </label>
+
+        <div>
+          <span class="field-label">When do you need this solved?</span>
+          <div class="choices" style="margin-top: 8px">
+            @for (u of [
+              { v: 'now', t: 'Right now', s: 'Something is broken or an opportunity closes this month' },
+              { v: 'threeMonths', t: 'Within three months', s: 'Planned, but the clock is running' },
+              { v: 'sixMonths', t: 'Within six months', s: 'Time to do this properly and cheaply' },
+              { v: 'exploring', t: 'Just exploring', s: 'Working out whether it is even possible' }
+            ]; track u.v) {
+              <button type="button" class="choice" [class.on]="urgency === u.v" (click)="urgency = $any(u.v)">
+                <span class="choice-mark"></span>
+                <span>
+                  <span class="choice-title">{{ u.t }}</span>
+                  <span class="choice-sub">{{ u.s }}</span>
+                </span>
+              </button>
+            }
+          </div>
+          <p class="small muted" style="margin-top: 12px">
+            Timing is not a detail. The cheapest money on this list takes two to three months to arrive, and the
+            fastest costs several times more. Knowing which side you're on removes half the options immediately.
+          </p>
+        </div>
+      </section>
+    }
+
+    <!-- ============================================ 4. SIZING -->
+    @if (current().key === 'sizing') {
+      <section class="fade-in stack-24">
+        <header>
+          <h2>Let's work out what it actually costs.</h2>
+          <p class="lede">
+            You said you don't know the number. Almost nobody does, because the machine is only about half of it.
+            Four questions gets us to a real range.
+          </p>
+        </header>
+
+        <div class="card-flat stack-16">
+          <div>
+            <div class="row-between">
+              <span class="field-label" style="margin: 0">How much coffee do you go through a week?</span>
+              <span class="num-md tone-clay">{{ sizing.poundsPerWeek }} lbs</span>
+            </div>
+            <span class="field-help">A busy single-location café runs roughly 100–250 lbs a week.</span>
+            <input type="range" min="20" max="900" step="10" [(ngModel)]="sizing.poundsPerWeek" (ngModelChange)="syncSizing()" />
+            <div class="row-between tiny muted" style="margin-top: 4px">
+              <span>20 lbs</span>
+              <span>900 lbs</span>
+            </div>
+          </div>
+
+          <hr class="divider" style="margin: 4px 0" />
+
+          <div class="grid-2">
+            <div>
+              <span class="field-label">Will you sell to other businesses?</span>
+              <span class="field-help">Wholesale needs headroom, not a perfect fit.</span>
+              <div class="segmented">
+                <button type="button" [class.on]="sizing.sellsWholesale" (click)="sizing.sellsWholesale = true; syncSizing()">Yes</button>
+                <button type="button" [class.on]="!sizing.sellsWholesale" (click)="sizing.sellsWholesale = false; syncSizing()">Just my shop</button>
+              </div>
+            </div>
+
+            <div>
+              <span class="field-label">New or refurbished?</span>
+              <span class="field-help">Refurbished runs 35–40% less.</span>
+              <div class="segmented">
+                <button type="button" [class.on]="sizing.condition === 'new'" (click)="sizing.condition = 'new'; syncSizing()">New</button>
+                <button type="button" [class.on]="sizing.condition === 'refurbished'" (click)="sizing.condition = 'refurbished'; syncSizing()">Refurbished</button>
+              </div>
+            </div>
+
+            <div>
+              <span class="field-label">Do you already have roaster ventilation?</span>
+              <span class="field-help">Espresso ductwork almost never counts.</span>
+              <div class="segmented">
+                @for (v of [{ v: 'yes', l: 'Yes' }, { v: 'no', l: 'No' }, { v: 'unsure', l: 'Not sure' }]; track v.v) {
+                  <button type="button" [class.on]="sizing.hasVentilation === v.v" (click)="sizing.hasVentilation = $any(v.v); syncSizing()">{{ v.l }}</button>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- live estimate -->
+        <div class="estimate">
+          <p class="eyebrow">Your project, priced</p>
+          <div class="estimate-head">
+            <div>
+              <span class="num-xl">{{ liveEstimate().low | moneyRound }} – {{ liveEstimate().high | moneyRound }}</span>
+              <p class="small muted" style="margin: 6px 0 0">
+                All-in, installed and permitted. Working number: <strong>{{ liveEstimate().point | moneyRound }}</strong>
+              </p>
+            </div>
+            <div class="estimate-spec">
+              <span class="chip chip-clay">{{ liveEstimate().spec.label }}</span>
+              <p class="small muted" style="margin: 8px 0 0">{{ liveEstimate().summary }}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    }
+
+    <!-- ============================================ 5. REVIEW -->
+    @if (current().key === 'review') {
+      <section class="fade-in stack-24">
+        <header>
+          <h2>Here's the whole cost, line by line.</h2>
+          <p class="lede">
+            The machine is the part everyone budgets. The rest is the part that stops installs halfway through.
+            Adjust anything you already have a real quote for.
+          </p>
+        </header>
+
+        <p class="small muted" style="margin-top: -8px">
+          Untick anything you don't need. If your landlord already put in a roaster hood, or the permit turns out not
+          to apply, take it out — everything downstream moves with it.
+        </p>
+
+        <div class="lines">
+          @for (li of session.need()?.lineItems ?? []; track li.label; let i = $index) {
+            <div
+              class="line"
+              [class.surprise]="li.surprise && !li.excluded"
+              [class.regulatory]="li.regulatory && !li.excluded"
+              [class.excluded]="li.excluded"
+            >
+              <button
+                type="button"
+                class="line-check"
+                [class.on]="!li.excluded"
+                (click)="session.toggleLineItem(i)"
+                [attr.aria-label]="(li.excluded ? 'Include ' : 'Exclude ') + li.label"
+                [attr.aria-pressed]="!li.excluded"
+              >
+                <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+                  <path d="M2 6.2l2.6 2.6L10 3.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+
+              <div class="line-main">
+                <div class="row" style="gap: 8px; flex-wrap: wrap">
+                  <span class="line-label">{{ li.label }}</span>
+                  @if (li.excluded) {
+                    <span class="chip">Not needed</span>
+                  } @else {
+                    @if (li.surprise) { <span class="chip chip-warn">Usually not budgeted</span> }
+                    @if (li.regulatory) { <span class="chip chip-cool">Required by regulation</span> }
+                  }
+                </div>
+                <p class="small muted" style="margin: 5px 0 0">{{ li.note }}</p>
+              </div>
+
+              <div class="line-amount">
+                <span class="num-md">
+                  {{ (li.contingency ? session.liveContingency() : li.amount) | money }}
+                </span>
+                <span class="line-bar" aria-hidden="true">
+                  <span [style.width.%]="li.excluded ? 0 : estimateShare(li.contingency ? session.liveContingency() : li.amount)"></span>
+                </span>
+              </div>
+            </div>
+          }
+        </div>
+
+        @if (session.excludedLines().length) {
+          <div class="excl-note" [class.warn]="session.excludedRegulatory().length">
+            @if (session.excludedRegulatory().length) {
+              <span class="eyebrow">You've dropped something regulation usually requires</span>
+              <p>
+                {{ session.excludedRegulatory()[0].label }} is normally required, not optional. If you already have it
+                and it's permitted, taking it out is right. If you're guessing, this is the exact line that stops an
+                install after the machine has already been delivered.
+              </p>
+            } @else {
+              <span class="eyebrow">{{ session.excludedLines().length }} line{{ session.excludedLines().length === 1 ? '' : 's' }} excluded</span>
+              <p>
+                {{ session.excludedTotal() | money }} taken out of the project, plus its share of contingency.
+              </p>
+            }
+          </div>
+        }
+
+        <div class="total-row">
+          <span class="strong">Total project cost</span>
+          <span class="num-lg">{{ session.need()?.askAmount | money }}</span>
+        </div>
+
+        <div class="card stack-16">
+          <h3>How much of it do you want to finance?</h3>
+
+          <div>
+            <div class="row-between">
+              <span class="field-label" style="margin: 0">Cash you'll put in yourself</span>
+              <span class="num-md">{{ cashDown | money }}</span>
+            </div>
+            <span class="field-help">
+              You told us you have {{ position.cashOnHand | money }} available. Putting some in lowers the payment,
+              but emptying the account to avoid interest is how a good business fails in a slow month.
+            </span>
+            <input type="range" min="0" [max]="position.cashOnHand" step="500" [ngModel]="cashDown" (ngModelChange)="setCashDown($event)" />
+          </div>
+
+          <hr class="divider" />
+
+          <div class="finance-summary">
+            <div>
+              <span class="tiny muted">Amount to finance</span>
+              <span class="num-lg tone-clay">{{ toFinance() | money }}</span>
+            </div>
+            <div>
+              <span class="tiny muted">Rough monthly payment at 10.5% over 5 years</span>
+              <span class="num-lg">{{ previewPayment() | money }}<span class="per">/mo</span></span>
+            </div>
+            <div>
+              <span class="tiny muted">Your room for a new payment</span>
+              <span class="num-lg" [class.tone-good]="previewFits()" [class.tone-bad]="!previewFits()">
+                {{ liveHeadroom() | money }}<span class="per">/mo</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="verdict" [class.ok]="previewFits()" [class.tight]="!previewFits()">
+            @if (previewFits()) {
+              <strong>This fits.</strong> A payment around {{ previewPayment() | moneyRound }} leaves your coverage
+              ratio healthy. Now the question is which kind of money, and what each one costs you.
+            } @else {
+              <strong>This is tight at a five-year term.</strong> It doesn't mean no — it means the answer is probably
+              a longer term, a smaller first phase, or stacking cheaper sources. We'll show all three.
+            }
+          </div>
+        </div>
+      </section>
+    }
+
+    <!-- ---------------------------------------------------------- nav -->
+    <nav class="nav">
+      @if (canFillStep()) {
+        <button type="button" class="btn btn-quiet btn-sm fill-all" (click)="fillStep()">
+          Fill this step with the example
+        </button>
+      }
+      @if (stepIndex() > 0) {
+        <button type="button" class="btn btn-ghost" (click)="back()">Back</button>
+      } @else {
+        <span></span>
+      }
+
+      @if (current().key === 'review') {
+        <button type="button" class="btn btn-lg" (click)="finish()">Show me my options</button>
+      } @else {
+        <button type="button" class="btn" [disabled]="!canAdvance()" (click)="next()">Continue</button>
+      }
+    </nav>
+  </div>
+</div>

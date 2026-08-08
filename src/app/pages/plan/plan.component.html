@@ -1,0 +1,491 @@
+@if (tracks().length) {
+  <section class="head">
+    <div class="wrap">
+      <a class="back" routerLink="/options">← Back to options</a>
+      <p class="eyebrow">Your plan</p>
+      <h1>
+        @if (isStack()) {
+          {{ tracks().length }} sources, one timeline, {{ schedule().length }} steps.
+        } @else {
+          {{ tracks()[0].product.name }} — {{ schedule().length }} steps.
+        }
+      </h1>
+      <p class="lede">
+        Everything below is sequenced and dated from today. Start with one thing, not twelve. Your first move is
+        highlighted.
+      </p>
+
+      <div class="head-stats">
+        <div>
+          <span class="tiny muted">Raising</span>
+          <span class="num-lg tone-clay">{{ totalRaised() | money }}</span>
+        </div>
+        <div>
+          <span class="tiny muted">Funded by, if you start today</span>
+          <span class="num-lg">{{ fmt(fundedDate()) }}</span>
+        </div>
+        <div>
+          <span class="tiny muted">Steps that are yours</span>
+          <span class="num-lg">{{ yourSteps().length }} of {{ schedule().length }}</span>
+        </div>
+        <div>
+          <span class="tiny muted">New monthly payment</span>
+          <span class="num-lg">{{ monthlyTotal() | money }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap layout">
+    <div class="main stack-32">
+      <!-- ------------------------------------------------- next action -->
+      @if (nextStep(); as step) {
+        <section class="next">
+          <span class="chip chip-clay">Do this next</span>
+          <h2>{{ step.title }}</h2>
+          <p>{{ step.detail }}</p>
+          <div class="next-meta">
+            <span class="chip">{{ ownerLabel(step.owner) }}</span>
+            <span class="chip">about {{ step.days }} business {{ step.days === 1 ? 'day' : 'days' }}</span>
+            @if (step.documents.length) {
+              <span class="chip">{{ step.documents.length }} document{{ step.documents.length === 1 ? '' : 's' }}</span>
+            }
+            @if (isStack()) { <span class="chip chip-cool">{{ step.track }}</span> }
+          </div>
+          <button type="button" class="btn" (click)="session.toggleStep(step.key)">Mark this done</button>
+        </section>
+      } @else {
+        <section class="next done">
+          <span class="chip chip-good">Every step ticked</span>
+          <h2>That's the whole process.</h2>
+          <p>
+            Funding should land around {{ fmtLong(fundedDate()) }}. Your first payment of
+            {{ monthlyTotal() | money }} lands roughly {{ fmt(firstPaymentDate()) }}.
+          </p>
+        </section>
+      }
+
+      <!-- ---------------------------------------------------- timeline -->
+      <section>
+        <div class="sec-head">
+          <h2>The timeline, from today.</h2>
+          <p class="small muted">
+            Business days, not calendar days.
+            @if (isStack()) {
+              Sources run in parallel — the slowest one sets your funding date, so start that one first.
+            }
+          </p>
+        </div>
+
+        <div class="longview">
+          @for (g of timelineMonths(); track g.label) {
+            <div class="lv-month">
+              <span class="lv-month-label">{{ g.label }}</span>
+              <span class="lv-month-rule"></span>
+            </div>
+
+            @for (s of g.steps; track s.key) {
+              @if (waitBefore(s) > 2) {
+                <div class="lv-gap">
+                  <span class="lv-gap-line"></span>
+                  <span class="tiny muted">{{ waitBefore(s) }} days of waiting</span>
+                </div>
+              }
+
+              <div class="lv-row" [class.done]="session.stepDone(s.key)">
+                <div class="lv-when">
+                  <span class="lv-date">{{ fmt(s.startDate) }}</span>
+                  <span class="tiny muted">to {{ fmt(s.endDate) }}</span>
+                </div>
+
+                <div class="lv-rail">
+                  <span class="lv-dot" [class]="'owner-' + s.owner"></span>
+                </div>
+
+                <div class="lv-body">
+                  <div class="row" style="gap: 8px; flex-wrap: wrap">
+                    <span class="lv-title">{{ s.title }}</span>
+                    <span class="chip" [class.chip-clay]="s.owner === 'you'">{{ ownerLabel(s.owner) }}</span>
+                    <span class="tiny muted">{{ s.days }} business {{ s.days === 1 ? 'day' : 'days' }}</span>
+                  </div>
+                  @if (isStack()) { <span class="tiny muted">{{ s.track }}</span> }
+                </div>
+              </div>
+            }
+          }
+
+          <div class="lv-row lv-finish">
+            <div class="lv-when">
+              <span class="lv-date">{{ fmt(fundedDate()) }}</span>
+            </div>
+            <div class="lv-rail"><span class="lv-dot lv-dot-end"></span></div>
+            <div class="lv-body">
+              <span class="lv-title">Money in the account</span>
+              <span class="tiny muted">{{ horizon() }} business days from today</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="legend">
+          @for (o of [{ k: 'you', l: 'You' }, { k: 'lender', l: 'The lender' }, { k: 'city', l: 'The city' }, { k: 'vendor', l: 'The vendor' }]; track o.k) {
+            <span class="legend-item"><i [class]="'owner-' + o.k"></i>{{ o.l }}</span>
+          }
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------- steps -->
+      <section>
+        <div class="sec-head">
+          <div class="row-between">
+            <h2>Every step.</h2>
+            <span class="small muted">{{ progress() | number: '1.0-0' }}% complete</span>
+          </div>
+          <span class="meter" [class.good]="progress() === 100"><span [style.width.%]="progress()"></span></span>
+        </div>
+
+        <div class="steps">
+          @for (s of schedule(); track s.key) {
+            <article class="step" [class.done]="session.stepDone(s.key)">
+              <button
+                type="button"
+                class="step-check"
+                [class.on]="session.stepDone(s.key)"
+                (click)="session.toggleStep(s.key)"
+                [attr.aria-label]="'Mark ' + s.title + ' complete'"
+              >
+                <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+                  <path d="M2 6.2l2.6 2.6L10 3.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+
+              <div class="step-body">
+                <div class="row" style="gap: 8px; flex-wrap: wrap">
+                  <h3>{{ s.title }}</h3>
+                  <span class="chip" [class.chip-clay]="s.owner === 'you'">{{ ownerLabel(s.owner) }}</span>
+                  <span class="tiny muted">{{ fmt(s.startDate) }} → {{ fmt(s.endDate) }}</span>
+                </div>
+                <p class="small">{{ s.detail }}</p>
+                @if (s.documents.length) {
+                  <div class="step-docs">
+                    @for (d of s.documents; track d) { <span class="chip">{{ d }}</span> }
+                  </div>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      </section>
+
+      <!-- --------------------------------------------------- documents -->
+      @if (documents().length) {
+        <section>
+          <div class="sec-head">
+            <div class="row-between">
+              <h2>The documents.</h2>
+              <span class="small muted">{{ docProgress() | number: '1.0-0' }}% gathered</span>
+            </div>
+            <p class="small muted">
+              Assembling documents is the slowest step and the only one entirely under your control. People who
+              gather these before the first phone call close weeks earlier than people who wait to be asked.
+            </p>
+          </div>
+
+          <app-doc-agent
+            [documents]="documents()"
+            [businessName]="session.profile().businessName || 'your business'"
+            [ownerName]="session.profile().ownerName"
+            (resolved)="markDocument($event)"
+          />
+
+          <p class="small muted" style="margin: 22px 0 12px">
+            Or tick them off yourself as you find them.
+          </p>
+
+          <div class="docs">
+            @for (d of documents(); track d) {
+              <button type="button" class="doc" [class.on]="session.stepDone('doc:' + d)" (click)="session.toggleStep('doc:' + d)">
+                <span class="doc-check">
+                  <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true">
+                    <path d="M2 6.2l2.6 2.6L10 3.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+                {{ d }}
+              </button>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- ------------------------------------------- life after funding -->
+      <section class="after">
+        <span class="eyebrow">Life after funding</span>
+        <h2>What you'll owe, and when.</h2>
+        <p class="small muted" style="max-width: 620px">
+          This is the part people find out about later. Your first payment is due before the roaster has paid for
+          itself, so the months in between come out of what the business already earns.
+        </p>
+
+        <div class="after-grid">
+          <div>
+            <span class="tiny muted">First payment due</span>
+            <span class="num-lg">{{ fmt(firstPaymentDate()) }}</span>
+            <span class="tiny muted">about 30 days after funding</span>
+          </div>
+          <div>
+            <span class="tiny muted">Every month after that</span>
+            <span class="num-lg">{{ monthlyTotal() | money }}</span>
+            @if (tracks().length === 1) {
+              <span class="tiny muted">for {{ tracks()[0].termMonths | months }}</span>
+            }
+          </div>
+          <div>
+            <span class="tiny muted">Left over each month</span>
+            <span class="num-lg" [class.tone-good]="netAfter() > 0" [class.tone-bad]="netAfter() <= 0">
+              {{ netAfter() | money }}
+            </span>
+            <span class="tiny muted">after all debt, before taxes</span>
+          </div>
+          <div>
+            <span class="tiny muted"><app-term key="dscr">Coverage ratio</app-term></span>
+            <span class="num-lg" [class]="'tone-' + dscrTone(dscrAfter())">{{ dscrAfter() | ratio }}</span>
+            <span class="tiny muted">1.25× is the usual comfort line</span>
+          </div>
+        </div>
+
+        <!-- ------------------------------------ financial health check -->
+        <div class="health">
+          <div class="health-head">
+            <div>
+              <span class="eyebrow">Financial health check</span>
+              <h3>Can the business actually carry this?</h3>
+              <p class="small muted" style="margin: 6px 0 0; max-width: 580px">
+                Worked out from the numbers you gave us — nothing here needs a bank to tell you.
+                Each measure is shown before this loan and after it.
+              </p>
+            </div>
+            <span class="verdict-pill" [class]="'is-' + verdict().status">
+              {{ verdict().status === 'strong' ? 'Healthy' : verdict().status === 'ok' ? 'Workable' : verdict().status === 'thin' ? 'Tight' : 'Stretched' }}
+            </span>
+          </div>
+
+          <p class="health-verdict">{{ verdict().line }}</p>
+
+          <!-- the headline stress number -->
+          <div class="stress">
+            <div class="stress-main">
+              <span class="tiny muted">Your sales could fall by</span>
+              <span class="num-xl" [class.tone-good]="stressAfter().dropTolerancePct >= 20" [class.tone-warn]="stressAfter().dropTolerancePct < 20 && stressAfter().dropTolerancePct >= 10" [class.tone-bad]="stressAfter().dropTolerancePct < 10">
+                {{ stressAfter().dropTolerancePct | number: '1.0-0' }}%
+              </span>
+              <span class="tiny muted">before this payment stops clearing</span>
+            </div>
+            <div class="stress-detail">
+              <div class="row-between">
+                <span class="small muted">Break-even revenue, after this loan</span>
+                <span class="num-md">{{ stressAfter().breakEvenRevenue | money }}<span class="per">/mo</span></span>
+              </div>
+              <div class="row-between">
+                <span class="small muted">You currently do</span>
+                <span class="num-md">{{ session.position().monthlyRevenue | money }}<span class="per">/mo</span></span>
+              </div>
+              <div class="row-between">
+                <span class="small muted">A month 20% below normal leaves</span>
+                <span class="num-md" [class.tone-good]="stressAfter().survivesBadMonth" [class.tone-bad]="!stressAfter().survivesBadMonth">
+                  {{ stressAfter().netInBadMonth | money }}
+                </span>
+              </div>
+              <p class="tiny muted" style="margin: 4px 0 0">
+                Assumes about {{ 35 }}% of your costs move with sales and the rest — rent, insurance, salaried staff —
+                do not.
+              </p>
+            </div>
+          </div>
+
+          <!-- metric rows -->
+          <div class="metrics">
+            @for (m of health(); track m.key) {
+              <div class="metric" [class]="'is-' + m.status">
+                <div class="metric-top">
+                  <div>
+                    <span class="metric-label">{{ m.label }}</span>
+                    <span class="tiny muted">{{ m.hint }}</span>
+                  </div>
+                  <div class="metric-values">
+                    <span class="tiny muted">{{ formatMetric(m.before, m.format) }}</span>
+                    <span class="metric-arrow" aria-hidden="true">→</span>
+                    <span class="num-md">{{ formatMetric(m.after, m.format) }}</span>
+                  </div>
+                </div>
+                <span class="meter"><span [style.width.%]="metricFill(m)"></span></span>
+                <div class="metric-foot">
+                  <span class="tiny muted">Healthy: {{ m.targetLabel }}</span>
+                  <span class="tiny">{{ m.verdict }}</span>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- ------------------------------------------- net cash flow -->
+        <div class="flow">
+          <div class="row-between flow-head">
+            <div>
+              <h3>Net cash flow, month by month</h3>
+              <p class="small muted" style="margin: 4px 0 0; max-width: 560px">
+                What's actually left in the account after every payment clears. The dashed line is what your month
+                looked like before any of this.
+              </p>
+            </div>
+            <div class="segmented">
+              <button type="button" [class.on]="!showComparison()" (click)="showComparison.set(false)">Your plan</button>
+              <button type="button" [class.on]="showComparison()" (click)="showComparison.set(true)">Compare all</button>
+            </div>
+          </div>
+
+          <app-cashflow [series]="chartSeries()" [baseline]="baselineNet()" />
+
+          @if (showComparison()) {
+            <label class="incl">
+              <input type="checkbox" [checked]="includeExpensive()" (change)="includeExpensive.set(!includeExpensive())" />
+              <span class="small">
+                Include the merchant cash advance
+                <span class="muted">— it rescales the chart, which is the point</span>
+              </span>
+            </label>
+          }
+
+          @if (payoffCliff(); as cliff) {
+            <div class="cliff">
+              <span class="eyebrow">The step you can plan around</span>
+              <p>
+                Your {{ cliff.name | lowercase }} clears after {{ cliff.months }} months. From that month on your
+                payment drops by <strong>{{ cliff.relief | money }}</strong> and your monthly cash flow steps back up
+                to about <strong>{{ cliff.after | money }}</strong> — visible as the jump in the line above.
+              </p>
+            </div>
+          }
+        </div>
+
+        <!-- --------------------------------------- option comparison -->
+        @if (showComparison() && comparisonRows().length > 1) {
+          <div class="compare">
+            <span class="eyebrow">Side by side, if you'd taken each one alone</span>
+            <div class="compare-scroll">
+              <table class="compare-table">
+                <thead>
+                  <tr>
+                    <th>Option</th>
+                    <th class="r">Rate</th>
+                    <th class="r">Monthly</th>
+                    <th class="r">Left over</th>
+                    <th class="r">Term</th>
+                    <th class="r">Total extra</th>
+                    <th class="r">Funded in</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (r of comparisonRows(); track r.id) {
+                    <tr [class.is-plan]="r.isPlan">
+                      <td>
+                        {{ r.label }}
+                        @if (r.isPlan) { <span class="chip chip-clay">yours</span> }
+                      </td>
+                      <td class="r num">{{ r.apr | pct }}</td>
+                      <td class="r num">{{ r.monthly | money }}</td>
+                      <td class="r num" [class.tone-bad]="r.negative" [class.tone-good]="!r.negative">
+                        {{ r.net | money }}
+                      </td>
+                      <td class="r num">{{ r.months | months }}</td>
+                      <td class="r num">{{ r.cost | moneyRound }}</td>
+                      <td class="r num">{{ r.days }} days</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <p class="tiny muted" style="margin: 10px 0 0">
+              Every row funds the same {{ session.amountToFinance() | moneyRound }}. The cheapest total is rarely the
+              one with the smallest monthly payment, and the fastest is almost never either.
+            </p>
+          </div>
+        }
+
+        <div class="after-note">
+          <p>
+            <strong>The break-even question.</strong> Roasting in-house typically saves 30–45% on cost of goods
+            versus buying roasted wholesale, and opens a wholesale line you don't have today. Against a
+            {{ monthlyTotal() | money }} payment, work out how many pounds a week you need to roast before this pays
+            for itself — and whether you can hit that number in the first six months, not the first three years.
+          </p>
+          <p style="margin-bottom: 0">
+            We'll ask you 90 days after funding what surprised you about repayment. That number going down is the
+            only metric here worth anything.
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <!-- --------------------------------------------------- summary rail -->
+    <aside class="rail">
+      <div class="rail-inner">
+        <h3>{{ isStack() ? 'Your stack' : 'This option' }}</h3>
+
+        @for (o of tracks(); track o.product.id) {
+          <div class="rail-track">
+            <div class="row-between">
+              <span class="small strong">{{ o.product.name }}</span>
+              <span class="num" style="font-size: 14px">{{ o.principal | moneyRound }}</span>
+            </div>
+            <span class="tiny muted">
+              {{ o.apr > 0 ? (o.apr | pct) : '0%' }} ·
+              {{ o.monthlyPayment > 0 ? (o.monthlyPayment | money) + '/mo' : 'no repayment' }}
+            </span>
+          </div>
+        }
+
+        <hr class="divider" style="margin: 4px 0" />
+
+        <div class="row-between">
+          <span class="small muted">Total raised</span>
+          <span class="num-md">{{ totalRaised() | money }}</span>
+        </div>
+        <div class="row-between">
+          <span class="small muted">Still needed</span>
+          <span class="num-md" [class.tone-warn]="totalRaised() < session.amountToFinance()">
+            {{ (session.amountToFinance() - totalRaised()) > 0 ? ((session.amountToFinance() - totalRaised()) | moneyRound) : 'nothing' }}
+          </span>
+        </div>
+        <div class="row-between">
+          <span class="small muted">Monthly</span>
+          <span class="num-md">{{ monthlyTotal() | money }}</span>
+        </div>
+
+        <hr class="divider" style="margin: 4px 0" />
+
+        <p class="tiny muted">
+          Nothing on this page has been submitted anywhere. In the shipped product this is where you'd hand the
+          package to a loan officer, book the free application help the city already pays for, or message the circle
+          organizer directly.
+        </p>
+
+        @if (helpRequested()) {
+          <p class="small" style="text-align: center; margin: 0 0 8px">
+            Noted — in the shipped product a counselor from the city's small-business center would reach out within
+            one business day.
+          </p>
+        } @else {
+          <button type="button" class="btn" style="width: 100%" (click)="helpRequested.set(true)">
+            Book free application help
+          </button>
+        }
+        <a class="btn btn-ghost" style="width: 100%" routerLink="/options">Change my mix</a>
+      </div>
+    </aside>
+  </div>
+} @else {
+  <div class="wrap" style="padding: 80px 0">
+    <h2>Nothing selected yet.</h2>
+    <p class="lede">Pick at least one funding source and we'll build the plan around it.</p>
+    <a class="btn" routerLink="/options">Back to options</a>
+  </div>
+}

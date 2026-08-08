@@ -1,0 +1,432 @@
+.intake {
+  display: grid;
+  grid-template-columns: 250px 1fr;
+  gap: 56px;
+  padding-top: 48px;
+  align-items: start;
+}
+
+/* ------------------------------------------------------------------ rail */
+.rail {
+  position: sticky;
+  top: 90px;
+  /* Grid children default to min-width:auto, which lets the scrolling step
+     list on mobile push the whole page sideways. */
+  min-width: 0;
+}
+
+.rail-steps {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+}
+
+.rail-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 9px 0;
+  cursor: pointer;
+  color: var(--ink-4);
+  transition: color 0.15s ease;
+}
+.rail-step:disabled {
+  cursor: default;
+}
+.rail-step.done,
+.rail-step:not(:disabled):hover {
+  color: var(--ink-2);
+}
+.rail-step.on {
+  color: var(--ink);
+}
+
+.rail-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  flex: 0 0 auto;
+  margin-top: 2px;
+  display: grid;
+  place-items: center;
+  color: var(--ink-4);
+  transition: all 0.2s ease;
+}
+.rail-step.on .rail-dot {
+  border-color: var(--clay);
+  background: var(--clay);
+  box-shadow: 0 0 0 4px var(--clay-soft);
+}
+.rail-step.done .rail-dot {
+  border-color: var(--clay);
+  color: var(--clay);
+}
+
+.rail-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.35;
+}
+.rail-blurb {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ink-4);
+  line-height: 1.4;
+  margin-top: 1px;
+}
+.rail-step.on .rail-blurb {
+  color: var(--ink-3);
+}
+
+/* ----------------------------------------------------------------- panel */
+.panel {
+  max-width: 720px;
+  min-width: 0;
+  padding-bottom: 20px;
+}
+
+.panel header h2 {
+  margin-bottom: 10px;
+}
+.panel header .lede {
+  font-size: 16.5px;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.per {
+  font-size: 14px;
+  font-family: var(--font-sans);
+  color: var(--ink-3);
+  margin-left: 2px;
+}
+
+/* traits */
+.trait {
+  padding: 8px 15px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.trait:hover {
+  border-color: var(--ink-4);
+}
+.trait.on {
+  background: var(--clay-soft);
+  border-color: var(--clay);
+  color: var(--clay);
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------- readout */
+.readout {
+  background: linear-gradient(160deg, var(--ocean), var(--ocean-deep));
+  border-radius: var(--r-lg);
+  padding: 24px 26px 22px;
+  color: var(--on-ocean);
+}
+.readout .eyebrow {
+  color: var(--on-ocean-dim);
+}
+.readout .muted {
+  color: var(--on-ocean-dim);
+}
+.readout .tone-clay {
+  color: var(--on-ocean-accent);
+}
+.readout .tone-good {
+  color: #8fd3ac;
+}
+.readout .tone-warn {
+  color: #f0c97e;
+}
+.readout .tone-bad {
+  color: #f2a08e;
+}
+
+.readout-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+}
+.readout-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.readout-grid .num-lg {
+  color: #ffffff;
+}
+
+.readout-note {
+  margin: 18px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--on-ocean-dim) !important;
+  line-height: 1.6;
+}
+.readout-note strong {
+  color: #ffffff;
+}
+
+/* -------------------------------------------------------------- estimate */
+.estimate {
+  border: 1px solid var(--clay-line);
+  background: linear-gradient(180deg, var(--clay-soft), var(--surface));
+  border-radius: var(--r-lg);
+  padding: 24px 26px;
+}
+.estimate .eyebrow {
+  color: var(--clay);
+  margin-bottom: 12px;
+}
+.estimate-head {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 26px;
+  align-items: start;
+}
+.estimate-spec {
+  border-left: 1px solid var(--clay-line);
+  padding-left: 24px;
+}
+
+/* ----------------------------------------------------------------- lines */
+.lines {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.line {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  transition: background 0.15s ease;
+}
+.line:last-child {
+  border-bottom: 0;
+}
+.line.surprise {
+  background: var(--warn-soft);
+}
+.line.regulatory {
+  background: var(--cool-soft);
+}
+.line.surprise.regulatory {
+  background: linear-gradient(100deg, var(--warn-soft), var(--cool-soft));
+}
+
+.line.excluded {
+  background: var(--surface-2);
+}
+.line.excluded .line-label,
+.line.excluded .line-amount {
+  color: var(--ink-4);
+  text-decoration: line-through;
+  text-decoration-color: var(--ink-4);
+}
+.line.excluded .line-main p {
+  opacity: 0.55;
+}
+
+.line-check {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--surface);
+  color: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: 0 0 auto;
+  margin-top: 2px;
+  transition: all 0.15s ease;
+}
+.line-check:hover {
+  border-color: var(--clay);
+}
+.line-check.on {
+  background: var(--clay);
+  border-color: var(--clay);
+  color: #fff;
+}
+
+.excl-note {
+  background: var(--surface-sunken);
+  border-radius: var(--r);
+  padding: 13px 15px;
+}
+.excl-note.warn {
+  background: var(--warn-soft);
+}
+.excl-note.warn .eyebrow {
+  color: var(--warn);
+}
+.excl-note p {
+  margin: 5px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+.line-main {
+  flex: 1;
+  min-width: 0;
+}
+.line-label {
+  font-weight: 550;
+  font-size: 14.5px;
+}
+.line-amount {
+  flex: 0 0 130px;
+  text-align: right;
+}
+.line-bar {
+  display: block;
+  height: 3px;
+  background: var(--line);
+  border-radius: 999px;
+  margin-top: 7px;
+  overflow: hidden;
+}
+.line-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--clay);
+  border-radius: 999px;
+}
+
+.total-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 4px 20px 0;
+}
+
+/* --------------------------------------------------------- finance panel */
+.finance-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+.finance-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.verdict {
+  border-radius: var(--r);
+  padding: 14px 16px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.verdict.ok {
+  background: var(--good-soft);
+  color: #2f5c41;
+}
+.verdict.tight {
+  background: var(--warn-soft);
+  color: #7a5720;
+}
+
+/* ---------------------------------------------------------- tab-to-fill */
+.tab-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--ink-4);
+}
+.tab-hint kbd {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  padding: 1px 5px;
+  color: var(--ink-2);
+}
+
+/* ------------------------------------------------------------------- nav */
+.nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 36px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+/* Sits left of the Back/Continue pair without disturbing their placement. */
+.fill-all {
+  margin-right: auto;
+  order: -1;
+}
+
+@media (max-width: 900px) {
+  .intake {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .rail {
+    position: static;
+  }
+  .rail-steps {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+  }
+  .rail-blurb {
+    display: none;
+  }
+  .rail-step {
+    white-space: nowrap;
+    padding-right: 10px;
+  }
+}
+
+@media (max-width: 700px) {
+  .grid-2,
+  .estimate-head,
+  .readout-grid,
+  .finance-summary {
+    grid-template-columns: 1fr;
+  }
+  .estimate-spec {
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px solid var(--clay-line);
+    padding-top: 16px;
+  }
+  .line {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .line-amount {
+    text-align: left;
+    flex: none;
+    width: 100%;
+  }
+}

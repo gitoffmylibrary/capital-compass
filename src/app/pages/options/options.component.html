@@ -1,0 +1,490 @@
+@if (session.need(); as need) {
+  <!-- =============================================================== head -->
+  <section class="head">
+    <div class="wrap">
+      <p class="eyebrow">{{ session.profile().businessName || 'Your business' }} · {{ session.profile().neighborhood }}</p>
+      <h1>Here's what {{ need.item | lowercase }} money looks like for you.</h1>
+
+      <div class="head-stats">
+        <div>
+          <span class="tiny muted">Project cost, all in</span>
+          <span class="num-lg">{{ need.askAmount | money }}</span>
+        </div>
+        <div>
+          <span class="tiny muted">You're putting in</span>
+          <span class="num-lg">{{ need.cashDown | money }}</span>
+        </div>
+        <div>
+          <span class="tiny muted">To finance</span>
+          <span class="num-lg tone-clay">{{ session.amountToFinance() | money }}</span>
+        </div>
+        <div>
+          <span class="tiny muted">Room for a new payment</span>
+          <span class="num-lg">{{ session.headroom() | money }}<span class="per">/mo</span></span>
+        </div>
+        <div>
+          <span class="tiny muted">Needed by</span>
+          <span class="num-lg">{{ fundedBy(urgencyDeadlineDays()) }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap layout">
+    <!-- ============================================================ main -->
+    <div class="main stack-32">
+      <!-- ---------------------------------------- rung 1: kinds of money -->
+      <section>
+        <div class="sec-head">
+          <h2>Four kinds of money exist. Here's which ones exist <em>for you</em>.</h2>
+          <p class="small muted">
+            This is the map before the menu. Two of these will do most of the work; one of them is not for a business
+            like yours, and we'd rather say so now than let you spend a month finding out.
+          </p>
+        </div>
+
+        <div class="kinds">
+          @for (k of kinds(); track k.kind) {
+            <article class="kind" [class]="'is-' + k.status">
+              <div class="kind-top">
+                <span class="kind-name"><app-term [key]="k.termKey">{{ k.label }}</app-term></span>
+                <span class="kind-badge">
+                  @switch (k.status) {
+                    @case ('open') { <span class="chip chip-good">Open to you</span> }
+                    @case ('limited') { <span class="chip chip-warn">Partly</span> }
+                    @case ('closed') { <span class="chip chip-bad">Not for you</span> }
+                  }
+                </span>
+              </div>
+              <p class="kind-headline num-md">{{ k.headline }}</p>
+              <p class="small muted" style="margin: 0">{{ k.detail }}</p>
+            </article>
+          }
+        </div>
+      </section>
+
+      <!-- ------------------------------------------ predict before reveal -->
+      @if (quizA() && quizB()) {
+        <section class="quiz" [class.done]="revealed()">
+          <p class="eyebrow">One question before we show you the numbers</p>
+          <h3>Which of these is the more expensive money?</h3>
+          <p class="small muted">
+            Both would put roughly {{ session.amountToFinance() | moneyRound }} in your hands. Guess first — you'll
+            remember what you got wrong far better than what you were told, and it takes one tap.
+          </p>
+
+          @if (!revealed()) {
+            <div class="quiz-choices">
+              <button type="button" class="quiz-btn" (click)="answer('a')">
+                <span class="strong">Equipment loan</span>
+                <span class="tiny muted">
+                  {{ quizA()!.monthlyPayment | money }} a month for {{ quizA()!.termMonths | months }}
+                </span>
+              </button>
+              <button type="button" class="quiz-btn" (click)="answer('b')">
+                <span class="strong">Revenue-based financing</span>
+                <span class="tiny muted">
+                  {{ quizB()!.product.revenueSharePct }}% of every sale until you've repaid
+                  {{ quizB()!.product.repaymentCap }}×
+                </span>
+              </button>
+            </div>
+          } @else {
+            <div class="quiz-reveal fade-in">
+              <p class="quiz-verdict" [class.right]="wasRight()">
+                {{ wasRight() ? 'Correct — the revenue-share is the pricier money.' : 'Not quite, and this is the expensive kind of wrong.' }}
+              </p>
+
+              <div class="quiz-bars">
+                <div>
+                  <div class="row-between">
+                    <span class="small strong">Equipment loan</span>
+                    <span class="num-md">{{ quizA()!.apr | pct }}</span>
+                  </div>
+                  <span class="meter good"><span [style.width.%]="(quizA()!.apr / (quizB()!.apr || 1)) * 100"></span></span>
+                  <span class="tiny muted">
+                    {{ quizA()!.costOfCapital | moneyRound }} total · paid back over {{ quizA()!.termMonths | months }}
+                  </span>
+                </div>
+                <div>
+                  <div class="row-between">
+                    <span class="small strong">Revenue-based financing</span>
+                    <span class="num-md">{{ quizB()!.apr | pct }}</span>
+                  </div>
+                  <span class="meter warn"><span [style.width.%]="100"></span></span>
+                  <span class="tiny muted">
+                    {{ quizB()!.costOfCapital | moneyRound }} total · paid back in about {{ quizB()!.termMonths | months }}
+                  </span>
+                </div>
+              </div>
+
+              @if (quizIsTrap()) {
+                <p class="small" style="color: var(--on-ocean-accent)">
+                  <strong>Look at the totals.</strong> They're close — and the revenue-share is the
+                  <em>smaller</em> one. That's the trap. It's not cheaper; it's just repaid in
+                  {{ quizB()!.termMonths | months }} instead of {{ quizA()!.termMonths | months }}, so there's less
+                  time to pile up. Per year of borrowing, it costs roughly
+                  {{ quizB()!.apr / (quizA()!.apr || 1) | number: '1.1-1' }}× as much.
+                </p>
+              }
+
+              <p class="small muted" style="margin-bottom: 0">
+                Comparing two totals across two different terms is the single most common way owners talk themselves
+                into expensive money. A revenue-share never shows you a rate at all — it shows you a cap, which is
+                why it reads cheap. Its real advantage is that a slow month costs you less, not that it costs less.
+              </p>
+            </div>
+          }
+        </section>
+      }
+
+      <!-- --------------------------------------------------- your options -->
+      <section>
+        <div class="sec-head">
+          <h2>Your options, priced on your actual numbers.</h2>
+          <p class="small muted">
+            Every figure below uses your {{ session.position().monthlyRevenue | moneyRound }} in monthly revenue and
+            the {{ session.position().existingDebtPayment | money }} you already pay each month. Tap any card to open
+            it. Tick the ones you want to combine.
+          </p>
+        </div>
+
+        <div class="sorter">
+          <div class="row-wrap" style="align-items: center; gap: 8px">
+            <span class="eyebrow" style="margin-right: 2px">Sort by</span>
+            <div class="segmented">
+              @for (m of sortModes; track m.key) {
+                <button type="button" [class.on]="sortBy() === m.key" (click)="sortBy.set(m.key)">{{ m.label }}</button>
+              }
+            </div>
+          </div>
+          <p class="tiny muted" style="margin: 8px 0 0">{{ activeSortHint() }}</p>
+        </div>
+
+        <div class="opts">
+          @for (o of sortedEligible(); track o.product.id) {
+            <article
+              class="opt card card-hover"
+              [class.selected]="session.isSelected(o.product.id)"
+              [class.caution-cost]="o.product.cautionLevel === 'cost'"
+              [class.caution-timing]="o.product.cautionLevel === 'timing'"
+            >
+              <!-- summary row -->
+              <div class="opt-head">
+                <button
+                  type="button"
+                  class="opt-check"
+                  [class.on]="session.isSelected(o.product.id)"
+                  (click)="session.toggleSelected(o.product.id)"
+                  [attr.aria-label]="'Add ' + o.product.name + ' to your stack'"
+                >
+                  <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+                    <path d="M2 6.2l2.6 2.6L10 3.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+
+                <button type="button" class="opt-title" (click)="toggle(o.product.id)">
+                  <div class="row" style="gap: 9px; flex-wrap: wrap">
+                    <h3>{{ o.product.name }}</h3>
+                    <span class="chip">{{ o.product.kind === 'revenueShare' ? 'Revenue-share' : (o.product.kind | titlecase) }}</span>
+                    @if (o.product.cautionLevel === 'cost') { <span class="chip chip-bad">Read this one carefully</span> }
+                    @if (o.product.cautionLevel === 'timing') { <span class="chip chip-warn">Timing trap</span> }
+                    @if (o.apr === 0 && o.product.kind !== 'grant') { <span class="chip chip-good">0% cost</span> }
+                    @if (tooSlow(o)) { <span class="chip chip-warn">Slower than your deadline</span> }
+                  </div>
+                  <p class="small muted opt-provider">{{ o.product.provider }}</p>
+                </button>
+
+                <span class="opt-chevron" [class.open]="expanded() === o.product.id" aria-hidden="true">
+                  <svg viewBox="0 0 12 12" width="12" height="12">
+                    <path d="M3 4.5L6 7.5L9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </span>
+              </div>
+
+              <!-- the four numbers that matter -->
+              <div class="opt-stats">
+                <div>
+                  <span class="tiny muted">Covers</span>
+                  <span class="num-md">{{ o.principal | moneyRound }}</span>
+                </div>
+                <div>
+                  <span class="tiny muted">Monthly payment</span>
+                  <span class="num-md" [class.tone-bad]="!fitsHeadroom(o)">
+                    {{ o.monthlyPayment > 0 ? (o.monthlyPayment | money) : 'none' }}
+                  </span>
+                </div>
+                <div>
+                  <span class="tiny muted">Leaves you</span>
+                  <span class="num-md" [class.tone-good]="o.netAfterPayment > 0" [class.tone-bad]="o.netAfterPayment <= 0">
+                    {{ o.netAfterPayment | money }}<span class="per">/mo</span>
+                  </span>
+                </div>
+                <div>
+                  <span class="tiny muted"><app-term key="costOfCapital">Total extra you pay</app-term></span>
+                  <span class="num-md">{{ o.costOfCapital > 0 ? (o.costOfCapital | moneyRound) : 'nothing' }}</span>
+                </div>
+                <div>
+                  <span class="tiny muted">Money in hand</span>
+                  <span class="num-md">{{ o.daysToFunding | speed }}</span>
+                </div>
+              </div>
+
+              <div class="opt-bar">
+                <span class="meter" [class.good]="o.costOfCapital === 0" [class.bad]="!!o.product.caution">
+                  <span [style.width.%]="costWidth(o)"></span>
+                </span>
+                <span class="tiny muted">
+                  @if (o.apr > 0) { <app-term key="apr">{{ o.apr | pct }} effective</app-term> · }
+                  {{ o.termMonths ? (o.termMonths | months) + ' term' : 'no repayment' }} ·
+                  <app-term key="dscr">coverage {{ o.dscrAfter | ratio }}</app-term>
+                </span>
+              </div>
+
+              <!-- expanded -->
+              @if (expanded() === o.product.id) {
+                <div class="opt-body fade-in">
+                  <p>{{ o.product.standard }}</p>
+
+                  <div class="tradeoff">
+                    <span class="eyebrow">What you give up</span>
+                    <p>{{ o.product.tradeoff }}</p>
+                  </div>
+
+                  @if (o.product.caution) {
+                    <div class="caution-box" [class.timing]="o.product.cautionLevel === 'timing'">
+                      <span class="eyebrow">
+                        {{ o.product.cautionLevel === 'timing' ? 'Get the order right' : 'Before you say yes to this' }}
+                      </span>
+                      <p>{{ o.product.caution }}</p>
+                    </div>
+                  }
+
+                  @if (o.eligibility.reasons.length) {
+                    <div class="why">
+                      <span class="eyebrow">You likely qualify because</span>
+                      <ul>
+                        @for (r of o.eligibility.reasons; track r) { <li>{{ r }}</li> }
+                      </ul>
+                      <p class="tiny muted" style="margin: 8px 0 0">
+                        “Likely,” not “yes.” We never state eligibility as fact — a lender decides, and rules change.
+                      </p>
+                    </div>
+                  }
+
+                  @if (o.product.requirements.length) {
+                    <div class="reqs">
+                      <span class="eyebrow">What they'll ask for</span>
+                      <ul>
+                        @for (r of o.product.requirements; track r) { <li>{{ r }}</li> }
+                      </ul>
+                    </div>
+                  }
+
+                  <div class="source">
+                    <span class="tiny muted">
+                      Source: <a [href]="o.product.sourceUrl" target="_blank" rel="noopener">{{ o.product.source }}</a>
+                      · last verified {{ o.product.lastVerified }}
+                    </span>
+                    @if (flagged()[o.product.id]) {
+                      <span class="tiny muted">Flagged — we'll re-verify this source. Thanks.</span>
+                    } @else {
+                      <button type="button" class="flag" (click)="flag(o.product.id)">Flag as wrong</button>
+                    }
+                  </div>
+
+                  @if (o.product.process.length) {
+                    <div class="opt-cta">
+                      <span class="small muted">
+                        {{ o.product.process.length }} steps · funded by about {{ fundedBy(o.daysToFunding) }}
+                      </span>
+                      <a class="btn btn-sm" [routerLink]="['/plan', o.product.id]">See the steps</a>
+                    </div>
+                  }
+                </div>
+              }
+            </article>
+          }
+        </div>
+      </section>
+
+      <!-- ------------------------------------------------------- not yet -->
+      @if (session.notYetOptions().length) {
+        <section>
+          <div class="sec-head">
+            <h2>Not yet — which is different from no.</h2>
+            <p class="small muted">
+              These are closed to you today. Each one shows the single thing that opens it, so a dead end becomes a
+              first step.
+            </p>
+          </div>
+
+          <div class="stack-12">
+            @for (o of session.notYetOptions(); track o.product.id) {
+              <article class="notyet">
+                <div class="row-between" style="align-items: flex-start">
+                  <div>
+                    <h3>{{ o.product.name }}</h3>
+                    <p class="small muted" style="margin: 3px 0 0">{{ o.eligibility.reasons[0] }}</p>
+                  </div>
+                  <span class="chip chip-warn"><app-term key="notYet">Not yet</app-term></span>
+                </div>
+                @if (o.eligibility.unlock) {
+                  <div class="unlock">
+                    <span class="eyebrow">The one thing that changes it</span>
+                    <p>{{ o.eligibility.unlock }}</p>
+                    @if (o.eligibility.unlockDays) {
+                      <span class="tiny muted">Start today and this opens around {{ fundedBy(o.eligibility.unlockDays) }}.</span>
+                    }
+                  </div>
+                }
+              </article>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- -------------------------------------------------- reality check -->
+      @for (o of session.unavailableOptions(); track o.product.id) {
+        <section class="reality">
+          <span class="chip chip-bad">Reality check</span>
+          <h2>{{ o.product.name }} isn't for a business like yours.</h2>
+          <p class="reality-body">
+            {{ o.product.realityCheck }}
+          </p>
+          <p class="tiny muted" style="margin: 0">
+            We show you this instead of hiding it, because knowing why nobody will offer it saves you the months
+            people spend asking.
+          </p>
+        </section>
+      }
+
+      <!-- ------------------------------------------------------ neighbors -->
+      <section>
+        <div class="sec-head">
+          <h2>People near you who've done this.</h2>
+          <p class="small muted">In their words, not ours.</p>
+        </div>
+        <div class="neighbors">
+          @for (n of neighbors; track n.name) {
+            <article class="neighbor">
+              <div class="row-between">
+                <div>
+                  <span class="strong">{{ n.name }}</span>
+                  <span class="tiny muted"> · {{ n.neighborhood }}</span>
+                </div>
+                <span class="chip">{{ n.ask | moneyRound }}</span>
+              </div>
+              <p class="neighbor-quote">“{{ n.quote }}”</p>
+              <span class="tiny muted">{{ n.business }} · {{ n.outcome }}</span>
+            </article>
+          }
+        </div>
+      </section>
+    </div>
+
+    <!-- ============================================================ stack -->
+    <aside class="stack-panel">
+      <div class="stack-inner">
+        <div class="row-between">
+          <h3>Your stack</h3>
+          @if (session.selectedIds().length) {
+            <button type="button" class="btn-quiet btn btn-sm" (click)="clearStack()">Clear</button>
+          }
+        </div>
+
+        @if (!session.selectedIds().length) {
+          <p class="small muted">
+            Most people take one loan for the whole amount. Combining cheaper sources is almost always better — free
+            money first, then the lowest rate, then whatever closes the gap.
+          </p>
+          <button type="button" class="btn" style="width: 100%" (click)="autoStack()">Build me a cheap stack</button>
+          <p class="tiny muted" style="margin-top: 10px">
+            Or tick options yourself. You'll see the blended cost update as you go.
+          </p>
+        } @else {
+          <div class="stack-list">
+            @for (o of session.drawnOptions(); track o.product.id) {
+              <div class="stack-item">
+                <div class="grow">
+                  <span class="small strong" style="display: block">{{ o.product.name }}</span>
+                  <span class="tiny muted">{{ o.apr > 0 ? (o.apr | pct) : '0%' }} · {{ o.daysToFunding | speed }}</span>
+                </div>
+                <span class="num" style="font-size: 14px">{{ o.principal | moneyRound }}</span>
+                <button type="button" class="stack-x" (click)="session.toggleSelected(o.product.id)" aria-label="Remove">×</button>
+              </div>
+            }
+            @if (session.selectedOptions().length > session.drawnOptions().length) {
+              <p class="tiny muted" style="margin: 0">
+                Sources beyond what you need aren't drawn — you'd be paying interest on money you don't need.
+              </p>
+            }
+          </div>
+
+          <div class="stack-cover">
+            <div class="row-between tiny muted">
+              <span>{{ session.stack().totalRaised | moneyRound }} of {{ session.amountToFinance() | moneyRound }}</span>
+              <span>{{ stackCovers() | number: '1.0-0' }}%</span>
+            </div>
+            <span class="meter" [class.good]="session.stack().shortfall === 0">
+              <span [style.width.%]="stackCovers()"></span>
+            </span>
+            @if (session.stack().shortfall > 0) {
+              <span class="tiny tone-warn">{{ session.stack().shortfall | moneyRound }} short — add another source or trim the project.</span>
+            }
+          </div>
+
+          <div class="stack-figures">
+            <div class="row-between">
+              <span class="small muted"><app-term key="apr">Blended cost</app-term></span>
+              <span class="num-md tone-clay">{{ session.stack().blendedApr | pct }}</span>
+            </div>
+            <div class="row-between">
+              <span class="small muted">Monthly payment</span>
+              <span class="num-md">{{ session.stack().monthlyPayment | money }}</span>
+            </div>
+            <div class="row-between">
+              <span class="small muted">Leaves you</span>
+              <span class="num-md" [class.tone-good]="session.stack().netAfterPayment > 0" [class.tone-bad]="session.stack().netAfterPayment <= 0">
+                {{ session.stack().netAfterPayment | money }}
+              </span>
+            </div>
+            <div class="row-between">
+              <span class="small muted"><app-term key="dscr">Coverage after</app-term></span>
+              <span class="num-md" [class]="'tone-' + dscrTone(session.stack().dscrAfter)">
+                {{ session.stack().dscrAfter | ratio }}
+              </span>
+            </div>
+            <div class="row-between">
+              <span class="small muted">Fully funded by</span>
+              <span class="small strong">{{ fundedBy(session.stack().daysToFunding) }}</span>
+            </div>
+          </div>
+
+          @if (session.baseline(); as base) {
+            <div class="versus">
+              <span class="eyebrow">Versus one lender for the whole thing</span>
+              <div class="versus-row">
+                <span class="small">{{ base.product.name }} alone</span>
+                <span class="num" style="font-size: 15px">{{ base.apr | pct }}</span>
+              </div>
+              <div class="versus-row on">
+                <span class="small">Your stack</span>
+                <span class="num" style="font-size: 15px">{{ session.stack().blendedApr | pct }}</span>
+              </div>
+              @if (savingsVsBaseline() > 0) {
+                <p class="versus-save">
+                  You keep <strong>{{ savingsVsBaseline() | moneyRound }}</strong> that would have gone to interest.
+                </p>
+              }
+            </div>
+          }
+
+          <button type="button" class="btn" style="width: 100%; margin-top: 4px" (click)="proceed()">
+            Start the paperwork
+          </button>
+        }
+      </div>
+    </aside>
+  </div>
+}

@@ -1,0 +1,42 @@
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" routerLink="/" aria-label="Capital Compass home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20">
+          <circle cx="12" cy="12" r="11" fill="var(--clay)" />
+          <path
+            d="M12 5.2l2.4 4.9 5.4.8-3.9 3.8 1 5.3L12 17.5l-4.9 2.5 1-5.3-3.9-3.8 5.4-.8z"
+            fill="var(--paper)"
+          />
+        </svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-name">Capital Compass</span>
+        <span class="brand-sub">Long Beach</span>
+      </span>
+    </a>
+
+    <div class="topbar-actions">
+      @if (session.need()) {
+        <button type="button" class="btn-quiet btn" (click)="startOver()">Start over</button>
+      }
+    </div>
+  </div>
+</header>
+
+<main>
+  <router-outlet />
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-inner">
+    <p class="tiny muted">
+      <strong>Demo build.</strong> Every dollar figure, rate, and program on this screen is illustrative and
+      generated for demonstration. In the shipped product each one is retrieved live, carries a source link and a
+      verification date, and can be flagged as wrong by any user. Nothing here is financial, tax, or legal advice.
+    </p>
+    <p class="tiny muted">
+      Concept stage — no decisions locked. Built around the Long Beach launch market.
+    </p>
+  </div>
+</footer>

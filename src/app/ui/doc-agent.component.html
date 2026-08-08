@@ -1,0 +1,185 @@
+<div class="agent">
+  <div class="agent-head">
+    <span class="agent-glyph" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="20" height="20">
+        <circle cx="12" cy="12" r="11" fill="var(--ocean)" />
+        <path d="M12 6l1.7 3.6 4 .5-2.9 2.7.7 3.9L12 14.9 8.5 16.7l.7-3.9L6.3 10l4-.5z" fill="var(--on-ocean)" />
+      </svg>
+    </span>
+    <div class="grow">
+      <h3>Let the assistant gather these for you</h3>
+      <p class="small muted" style="margin: 3px 0 0">
+        Most of what a lender wants already exists in a folder you own. Connect what you're comfortable with and it
+        gets collected, named, and packaged. Anything it can't find, it drafts a request to your bookkeeper — for you
+        to read and send.
+      </p>
+    </div>
+  </div>
+
+  <!-- ================================================== SETUP -->
+  @if (phase() === 'setup') {
+    <div class="fade-in">
+      <div class="conns">
+        @for (c of connectors; track c.id) {
+          <button type="button" class="conn" [class.on]="isConnected(c.id)" (click)="toggleConnector(c.id)">
+            <span class="conn-top">
+              <span class="conn-name">{{ c.name }}</span>
+              <span class="conn-toggle" [class.on]="isConnected(c.id)" aria-hidden="true">
+                <span class="conn-knob"></span>
+              </span>
+            </span>
+            <span class="tiny muted conn-blurb">{{ c.blurb }}</span>
+            <span class="conn-scopes">
+              @for (s of c.scopes; track s) {
+                <span class="conn-scope">{{ s }}</span>
+              }
+            </span>
+          </button>
+        }
+      </div>
+
+      <div class="agent-actions">
+        <button type="button" class="btn" [disabled]="!canRun()" (click)="run()">
+          Gather my {{ documents().length }} documents
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="connectAll()">Connect all</button>
+        <span class="tiny muted">
+          @if (!canRun()) {
+            Connect at least one source to start.
+          } @else {
+            Read-only. Revoke any time.
+          }
+        </span>
+      </div>
+    </div>
+  }
+
+  <!-- ================================================== RUNNING -->
+  @if (phase() === 'running') {
+    <div class="fade-in">
+      <div class="run-head">
+        <span class="small strong">Searching your connected sources…</span>
+        <span class="small muted">{{ settled().length }} of {{ results().length }}</span>
+      </div>
+      <span class="meter"><span [style.width.%]="progressPct()"></span></span>
+
+      <div class="res-list">
+        @for (r of results(); track r.doc) {
+          <div class="res" [class.is-found]="r.status === 'found'" [class.is-missing]="r.status === 'missing'">
+            <span class="res-icon">
+              @switch (r.status) {
+                @case ('pending') { <span class="spinner" aria-label="searching"></span> }
+                @case ('found') {
+                  <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+                    <path d="M2 6.2l2.6 2.6L10 3.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                }
+                @case ('missing') { <span class="res-dash" aria-hidden="true">—</span> }
+              }
+            </span>
+            <span class="res-name">{{ r.doc }}</span>
+            <span class="res-src tiny muted">
+              @if (r.status === 'found') { {{ r.path }} }
+              @else if (r.status === 'missing') { not in your files }
+            </span>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- ================================================== REVIEW -->
+  @if (phase() === 'review' || phase() === 'sent') {
+    <div class="fade-in">
+      <div class="tally">
+        <div class="tally-main">
+          <span class="num-xl tone-good">{{ found().length }}</span>
+          <span class="small">of {{ results().length }} gathered automatically</span>
+          <span class="tiny muted">roughly {{ hoursSaved() }} hours you didn't spend digging through folders</span>
+        </div>
+        @if (missing().length) {
+          <div class="tally-side">
+            <span class="num-lg tone-warn">{{ missing().length }}</span>
+            <span class="small">need your bookkeeper</span>
+          </div>
+        }
+      </div>
+
+      <div class="res-list">
+        @for (r of results(); track r.doc) {
+          <div class="res" [class.is-found]="r.status === 'found'" [class.is-missing]="r.status === 'missing'">
+            <span class="res-icon">
+              @if (r.status === 'found' || phase() === 'sent') {
+                <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+                  <path d="M2 6.2l2.6 2.6L10 3.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              } @else {
+                <span class="res-dash" aria-hidden="true">—</span>
+              }
+            </span>
+            <span class="res-name">{{ r.doc }}</span>
+            <span class="res-src tiny muted">
+              @if (r.status === 'found') {
+                {{ r.path }}
+              } @else if (phase() === 'sent') {
+                requested from {{ bookkeeperName().split(' ')[0] }}
+              } @else {
+                not in your files
+              }
+            </span>
+          </div>
+        }
+      </div>
+
+      <!-- ------------------------------------- bookkeeper request -->
+      @if (missing().length && phase() === 'review') {
+        <div class="draft">
+          <div class="row-between draft-head">
+            <div>
+              <span class="eyebrow">Ready to send — nothing goes out until you say so</span>
+              <h4>Request the rest from {{ bookkeeperName() }}</h4>
+            </div>
+            <span class="chip chip-cool">Draft</span>
+          </div>
+
+          <div class="draft-body">
+            <div class="draft-field">
+              <span class="tiny muted">To</span>
+              <span class="small">{{ emailDraft().to }}</span>
+            </div>
+            <div class="draft-field">
+              <span class="tiny muted">Subject</span>
+              <span class="small">{{ emailDraft().subject }}</span>
+            </div>
+            <pre class="draft-text">{{ emailDraft().body }}</pre>
+          </div>
+
+          <div class="agent-actions">
+            @if (emailConnected()) {
+              <button type="button" class="btn" (click)="sendRequest()">Send this request</button>
+              <span class="tiny muted">You can edit it in your mail app first.</span>
+            } @else {
+              <button type="button" class="btn btn-ghost" (click)="toggleConnector('email')">
+                Connect email to send this
+              </button>
+              <span class="tiny muted">Or copy the text above and send it yourself.</span>
+            }
+          </div>
+        </div>
+      }
+
+      @if (phase() === 'sent') {
+        <div class="sent-note">
+          <span class="eyebrow">Request sent</span>
+          <p>
+            {{ bookkeeperName() }} has the list. The {{ missing().length }} outstanding
+            {{ missing().length === 1 ? 'item is' : 'items are' }} marked as requested on your checklist, and we'll
+            nudge once if nothing arrives in three days. Your package is otherwise complete.
+          </p>
+        </div>
+      }
+
+      <button type="button" class="btn btn-quiet btn-sm" (click)="reset()">Start over</button>
+    </div>
+  }
+</div>
